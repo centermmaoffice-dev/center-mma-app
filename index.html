@@ -406,6 +406,7 @@
     .cm-payment-access-badge { display:inline-block; margin-left:auto; padding:4px 8px; border-radius:12px; font-size:9px; font-weight:900; white-space:nowrap; }
     .cm-payment-access-badge.active { color:#9affaa; background:#173a22; border:1px solid #2e7040; }
     .cm-payment-access-badge.inactive { color:#aaa; background:#222; border:1px solid #3a3a3a; }
+    .cm-payment-access-badge.staff { color:#d5c6ff; background:#281d3a; border:1px solid #59447c; }
 
     .notification-title {
       font-size: 15px;
@@ -29116,7 +29117,7 @@ async function loadAdminPayments(element) {
   element.innerHTML +=
     "<div class=\"card\"><h3>Offene Zahlungsanfragen</h3><p class=\"muted small\">Nach Zahlungseingang bestätigst du die Anfrage. Der Zeitraum wird automatisch nach dem Zahlungsdatum berechnet.</p></div>" +
     "<div id=\"cmPaymentRequests\"></div>" +
-    "<div class=\"card cm-payment-summary\" style=\"margin-top:20px\"><div><div class=\"muted small\">Aktuell aktiver Website-Zugang</div><div class=\"cm-payment-summary-count\">" + activeAccessCount + "</div><div class=\"muted small\">Mitglieder mit bestätigter Zahlung und gültigem Zeitraum</div></div></div>" +
+    "<div class=\"card cm-payment-summary\" style=\"margin-top:20px\"><div><div class=\"muted small\">Aktive Sportler mit bezahlter Mitgliedschaft</div><div class=\"cm-payment-summary-count\">" + activeAccessCount + "</div><div class=\"muted small\">Bestätigte Zahlung und gültiger Zeitraum; Trainer und Admins nutzen Staff-Zugang</div></div></div>" +
     "<div class=\"card\"><h3>Zahlungsverlauf pro Mitglied</h3><p class=\"muted small\">Monat: 60 €, Halbjahr: 330 €, Jahr: 600 €. Die Zeiträume richten sich nach dem Kalender. Mitglieder mit aktivem Zugang stehen oben.</p><input class=\"member-search\" type=\"search\" placeholder=\"Mitglied suchen…\" oninput=\"cmFilterPaymentMembers(this.value)\"></div>" +
     "<div id=\"cmAdminPaymentHistory\"></div>";
 
@@ -29155,9 +29156,14 @@ function cmAdminPaymentMember(member, payments, accessInfo = {}) {
   const rows = payments.slice().sort((a,b) => String(b.payment_date || b.created_at || "").localeCompare(String(a.payment_date || a.created_at || "")));
   const list = rows.length ? rows.map(payment => cmAdminPaymentRecord(member.id,payment)).join("") : "<div class=\"empty\">Noch keine bestätigten Zahlungen.</div>";
   const search = (name + " " + (member.email || "") + " " + (member.membership_number || "")).toLowerCase();
-  const accessLabel = accessInfo.hasAccess
-    ? "<span class=\"cm-payment-access-badge active\">ZUGANG AKTIV</span>"
-    : "<span class=\"cm-payment-access-badge inactive\">KEIN AKTIVER ZUGANG</span>";
+  const role = String(member.role || "member").toLowerCase();
+  const accessLabel = role === "trainer"
+    ? "<span class=\"cm-payment-access-badge staff\">TRAINER-ZUGANG</span>"
+    : role === "admin"
+      ? "<span class=\"cm-payment-access-badge staff\">ADMIN-ZUGANG</span>"
+      : accessInfo.hasAccess
+        ? "<span class=\"cm-payment-access-badge active\">ZUGANG AKTIV</span>"
+        : "<span class=\"cm-payment-access-badge inactive\">KEIN AKTIVER ZUGANG</span>";
   const accessClass = accessInfo.hasAccess ? " has-current-access" : "";
   return "<details class=\"card cm-payment-member" + accessClass + "\" data-payment-search=\"" + escapeHtml(search) + "\"><summary><span>" + escapeHtml(name) +
     "</span>" + accessLabel + "<span class=\"muted small\">" + rows.length + " Zahlung(en)</span></summary><div class=\"cm-payment-member-body\"><div class=\"muted small\">" +
